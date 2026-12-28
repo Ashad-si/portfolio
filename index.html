@@ -101,7 +101,12 @@ div.fixed.inset-0>canvas{
   to{transform:scale(1.17) translate3d(2.6%,2%,0)}
 }
 /* washes + waves sit above the canvas (z-0), below content
-   (main z-10, header z-40, modals z-50) */
+   (main z-10, header z-40, modals z-50). That only works INSIDE the
+   app root: the root is a fixed scroll container that paints as one
+   unit, so a body-level .bg-drift (z-index:1) covered the whole app —
+   waves over cards, photos and text. The script after .bg-drift
+   moves it into the root, where z-index:1 slots between canvas and
+   content as intended. */
 .bg-drift{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .bg-drift i{position:absolute;display:block;border-radius:50%;will-change:transform,opacity}
 .bg-drift .wash-a{
@@ -376,5 +381,23 @@ span.glass{background:linear-gradient(135deg,rgba(24,18,48,.62),rgba(24,18,48,.3
     <path d="M-1440,100 C-1200,180 -960,20 -720,100 C-480,180 -240,20 0,100 C240,180 480,20 720,100 C960,180 1200,20 1440,100 C1680,180 1920,20 2160,100 C2400,180 2640,20 2880,100" fill="none" stroke="url(#bg-wave-grad-b)" stroke-width="17" stroke-linecap="round"/>
   </svg>
 </div>
+<script>
+(function(){
+  "use strict";
+  /* Keep the wave/wash layer inside the app root (see .bg-drift note
+     in liquid-glass-css): outside it, the layer paints over all
+     content; inside, z-index:1 puts it above the background canvas
+     (z-0) and below main/header/modals (z-10/40/50). Re-append if a
+     re-render clears it. Fixed positioning is unaffected — the root
+     has no transform/filter, so the layer stays viewport-fixed
+     while the root scrolls. */
+  var bg=document.querySelector(".bg-drift");
+  var root=document.querySelector("[data-generated-space-root]");
+  if(!bg||!root)return;
+  function place(){if(bg.parentNode!==root)root.appendChild(bg);}
+  place();
+  new MutationObserver(place).observe(root,{childList:true});
+})();
+</script>
 </body>
 </html>
